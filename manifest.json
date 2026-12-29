@@ -1,0 +1,22 @@
+{
+  "name": "Mausami Tree Watch",
+  "short_name": "Tree Watch",
+  "description": "21x39 Mausami orchard care, production and buyer sales tracker",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f7f2",
+  "theme_color": "#2f6f4e",
+  "icons": [
+    {
+      "src": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f34b.png",
+      "sizes": "72x72",
+      "type": "image/png"
+    },
+    {
+      "src": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/512x512/1f34b.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
