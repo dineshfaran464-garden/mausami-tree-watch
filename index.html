@@ -1,0 +1,1400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mausami Tree Watch — 21×39 Orchard Manager</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            citrus: {
+              50: '#f0fdf4',
+              100: '#dcfce7',
+              500: '#22c55e',
+              600: '#16a34a',
+              700: '#15803d',
+              800: '#166534',
+            },
+            mausami: {
+              50: '#fff7ed',
+              100: '#ffedd5',
+              500: '#f97316',
+              600: '#ea580c',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #f4f6f4;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Custom scrollbar for the 21x39 orchard grid */
+    .grid-scroll::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    .grid-scroll::-webkit-scrollbar-track {
+      background: #e5e7eb;
+      border-radius: 6px;
+    }
+    .grid-scroll::-webkit-scrollbar-thumb {
+      background: #9ca3af;
+      border-radius: 6px;
+    }
+    .grid-scroll::-webkit-scrollbar-thumb:hover {
+      background: #6b7280;
+    }
+    /* Tree cell highlight pulse when jumped to */
+    @keyframes pulse-ring {
+      0% { box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.9); }
+      70% { box-shadow: 0 0 0 10px rgba(249, 115, 22, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(249, 115, 22, 0); }
+    }
+    .tree-highlight {
+      animation: pulse-ring 1.2s ease-out 3;
+      outline: 3px solid #f97316 !important;
+      z-index: 20 !important;
+      transform: scale(1.12);
+    }
+    /* Sticky headers for grid */
+    .sticky-col-header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .sticky-row-header {
+      position: sticky;
+      left: 0;
+      z-index: 10;
+    }
+    .sticky-corner {
+      position: sticky;
+      top: 0;
+      left: 0;
+      z-index: 20;
+    }
+    /* Hide scrollbar on horizontal filter chips */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased pb-24 md:pb-10">
+
+  <!-- Top Header -->
+  <header class="bg-citrus-700 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-mausami-500 flex items-center justify-center shadow-inner shrink-0 text-xl" aria-hidden="true">
+          🍊
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-lg sm:text-xl font-extrabold leading-tight truncate">Mausami Tree Watch</h1>
+          <p class="text-xs text-citrus-100 truncate">21×39 Grid (819 Trees) • 15 ft × 15 ft • Offline Ready</p>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation Tabs -->
+      <nav class="hidden md:flex items-center gap-1 bg-citrus-800/70 p-1 rounded-xl" aria-label="Primary Navigation">
+        <button data-tab="grid" class="nav-btn px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-1.5 bg-white text-citrus-700 shadow-sm">
+          <span>🌳</span> Grid (21×39)
+        </button>
+        <button data-tab="harvest" class="nav-btn px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-1.5 text-citrus-50 hover:bg-white/10">
+          <span>⚖️</span> Harvest &amp; Sales
+        </button>
+        <button data-tab="watchlist" class="nav-btn px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-1.5 text-citrus-50 hover:bg-white/10">
+          <span>⚠️</span> Watchlist
+          <span id="nav-watchlist-badge-desktop" class="ml-0.5 bg-mausami-500 text-white text-[11px] font-bold px-1.5 py-0.5 rounded-full">0</span>
+        </button>
+        <button data-tab="export" class="nav-btn px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-1.5 text-citrus-50 hover:bg-white/10">
+          <span>💾</span> Export &amp; Backup
+        </button>
+      </nav>
+
+      <!-- Save Indicator -->
+      <div class="hidden sm:flex items-center gap-1.5 text-xs bg-citrus-800/80 px-2.5 py-1.5 rounded-lg border border-citrus-600">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span>Auto-Saved Offline</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-4 pt-4 space-y-4">
+
+    <!-- ==================== TAB 1: ORCHARD GRID ==================== -->
+    <section id="tab-grid" class="tab-panel space-y-4">
+
+      <!-- Live Summary Counters -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2.5">
+        <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200 flex flex-col">
+          <span class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Total Trees</span>
+          <span id="stat-total" class="text-2xl font-extrabold text-slate-800 mt-0.5">819</span>
+        </div>
+        <div class="bg-white rounded-2xl p-3 shadow-sm border border-emerald-200 flex flex-col">
+          <span class="text-[11px] font-semibold uppercase tracking-wide text-emerald-700 flex items-center gap-1">
+            <span class="w-2.5 h-2.5 rounded-full bg-green-600 inline-block"></span> Healthy
+          </span>
+          <span id="stat-green" class="text-2xl font-extrabold text-green-700 mt-0.5">0</span>
+        </div>
+        <div class="bg-white rounded-2xl p-3 shadow-sm border border-yellow-200 flex flex-col">
+          <span class="text-[11px] font-semibold uppercase tracking-wide text-yellow-700 flex items-center gap-1">
+            <span class="w-2.5 h-2.5 rounded-full bg-yellow-400 inline-block"></span> Flowering
+          </span>
+          <span id="stat-yellow" class="text-2xl font-extrabold text-yellow-600 mt-0.5">0</span>
+        </div>
+        <div class="bg-white rounded-2xl p-3 shadow-sm border border-orange-200 flex flex-col">
+          <span class="text-[11px] font-semibold uppercase tracking-wide text-orange-700 flex items-center gap-1">
+            <span class="w-2.5 h-2.5 rounded-full bg-orange-500 inline-block"></span> Needs Care
+          </span>
+          <span id="stat-orange" class="text-2xl font-extrabold text-orange-600 mt-0.5">0</span>
+        </div>
+        <div class="bg-white rounded-2xl p-3 shadow-sm border border-red-200 flex flex-col">
+          <span class="text-[11px] font-semibold uppercase tracking-wide text-red-700 flex items-center gap-1">
+            <span class="w-2.5 h-2.5 rounded-full bg-red-600 inline-block"></span> Diseased
+          </span>
+          <span id="stat-red" class="text-2xl font-extrabold text-red-600 mt-0.5">0</span>
+        </div>
+        <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200 flex flex-col">
+          <span class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 flex items-center gap-1">
+            <span class="w-2.5 h-2.5 rounded-full bg-slate-400 inline-block"></span> Empty
+          </span>
+          <span id="stat-grey" class="text-2xl font-extrabold text-slate-600 mt-0.5">0</span>
+        </div>
+        <div class="col-span-2 sm:col-span-3 lg:col-span-1 bg-mausami-50 rounded-2xl p-3 shadow-sm border border-orange-200 flex flex-col">
+          <span class="text-[11px] font-semibold uppercase tracking-wide text-mausami-600">Tree Yield Sum</span>
+          <span id="stat-total-yield" class="text-2xl font-extrabold text-mausami-600 mt-0.5">0 kg</span>
+        </div>
+      </div>
+
+      <!-- Grid Toolbar: Jump to Tree, Status Filter, Zoom -->
+      <div class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <!-- Jump to Tree -->
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-bold uppercase tracking-wide text-slate-500 mr-1">Jump to Tree:</span>
+            <select id="jump-row" class="border border-slate-300 rounded-xl px-3 py-2 text-sm font-medium bg-slate-50 focus:outline-none focus:ring-2 focus:ring-citrus-600">
+              <!-- Populated by JS -->
+            </select>
+            <select id="jump-col" class="border border-slate-300 rounded-xl px-3 py-2 text-sm font-medium bg-slate-50 focus:outline-none focus:ring-2 focus:ring-citrus-600">
+              <!-- Populated by JS -->
+            </select>
+            <button id="btn-jump" class="bg-mausami-500 hover:bg-mausami-600 text-white font-semibold text-sm px-4 py-2 rounded-xl shadow-sm active:scale-95 transition">
+              Go
+            </button>
+          </div>
+
+          <!-- Zoom Controls -->
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold uppercase tracking-wide text-slate-500">Zoom:</span>
+            <button id="zoom-out" class="w-9 h-9 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 font-bold text-lg flex items-center justify-center active:scale-95" title="Zoom Out">−</button>
+            <span id="zoom-label" class="text-xs font-bold w-12 text-center text-slate-700">100%</span>
+            <button id="zoom-in" class="w-9 h-9 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 font-bold text-lg flex items-center justify-center active:scale-95" title="Zoom In">+</button>
+            <button id="zoom-reset" class="px-3 h-9 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-semibold active:scale-95">Reset</button>
+          </div>
+        </div>
+
+        <!-- Status Filter Chips -->
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-1">
+          <span class="text-xs font-bold uppercase tracking-wide text-slate-500 shrink-0">Filter:</span>
+          <button data-filter="all" class="filter-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-white transition">All (819)</button>
+          <button data-filter="green" class="filter-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-green-100 text-green-800 border border-green-300 transition">🟢 Healthy &amp; Fruiting</button>
+          <button data-filter="yellow" class="filter-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-yellow-100 text-yellow-800 border border-yellow-300 transition">🟡 Flowering / Low Yield</button>
+          <button data-filter="orange" class="filter-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-orange-100 text-orange-800 border border-orange-300 transition">🟠 Needs Care</button>
+          <button data-filter="red" class="filter-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-red-100 text-red-800 border border-red-300 transition">🔴 Diseased / Dead</button>
+          <button data-filter="grey" class="filter-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-300 transition">⚪ Empty / Replant</button>
+        </div>
+      </div>
+
+      <!-- Interactive 21x39 Grid Container -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs text-slate-600">
+          <span><strong>Tip:</strong> Tap any tree cell to update khaad, dawai, paani, fruiting &amp; individual harvest weight.</span>
+          <span class="hidden sm:inline font-medium text-citrus-700">21 Columns × 39 Rows</span>
+        </div>
+        <div id="grid-scroll-container" class="grid-scroll overflow-auto max-h-[65vh] p-2 bg-slate-100">
+          <div id="orchard-grid" class="inline-grid gap-1 origin-top-left transition-transform duration-150" style="grid-template-columns: 44px repeat(21, minmax(56px, 1fr));">
+            <!-- Grid cells rendered by JS -->
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================== TAB 2: HARVEST & SALES ==================== -->
+    <section id="tab-harvest" class="tab-panel hidden space-y-4">
+
+      <!-- Top KPI Summary Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+          <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Total Harvest</p>
+          <p id="sales-kpi-kg" class="text-2xl sm:text-3xl font-extrabold text-slate-800 mt-1">0 kg</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-citrus-200">
+          <p class="text-xs font-semibold uppercase tracking-wide text-citrus-700">Total Revenue</p>
+          <p id="sales-kpi-rev" class="text-2xl sm:text-3xl font-extrabold text-citrus-700 mt-1">₹0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-emerald-200">
+          <p class="text-xs font-semibold uppercase tracking-wide text-emerald-700">Total Paid</p>
+          <p id="sales-kpi-paid" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1">₹0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-orange-200">
+          <p class="text-xs font-semibold uppercase tracking-wide text-mausami-600">Total Pending</p>
+          <p id="sales-kpi-pending" class="text-2xl sm:text-3xl font-extrabold text-mausami-600 mt-1">₹0</p>
+        </div>
+      </div>
+
+      <!-- Buyer-Wise Cumulative Summary -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+        <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+          <span>📊</span> Buyer-Wise Cumulative Sales
+        </h2>
+        <div id="buyer-summary-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Add Daily Harvest & Sale Form -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200">
+        <h2 class="text-base font-bold text-slate-800 mb-3 flex items-center gap-2">
+          <span>➕</span> Add Daily Harvest &amp; Sale Entry
+        </h2>
+        <form id="sale-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Date</label>
+            <input type="date" id="sale-date" required class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-citrus-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Buyer</label>
+            <select id="sale-buyer" required class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-citrus-600">
+              <option value="Bigbasket">Bigbasket</option>
+              <option value="Earthy Tales">Earthy Tales</option>
+              <option value="Naresh Ji Sabji Mandi">Naresh Ji Sabji Mandi</option>
+              <option value="Local Buyer">Local Buyer</option>
+              <option value="__custom__">+ Add Custom Buyer...</option>
+            </select>
+            <input type="text" id="sale-buyer-custom" placeholder="Enter buyer name" class="hidden mt-2 w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-citrus-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Weight (kg)</label>
+            <input type="number" step="0.1" min="0.1" id="sale-weight" placeholder="e.g. 250" required class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-citrus-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Rate / kg (₹)</label>
+            <input type="number" step="0.1" min="0.1" id="sale-rate" placeholder="e.g. 42" required class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-citrus-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Total Amount (₹)</label>
+            <input type="text" id="sale-total-preview" readonly value="₹0" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-bold text-citrus-700 bg-citrus-50" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Payment Status</label>
+            <select id="sale-status" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-citrus-600">
+              <option value="Paid">Paid</option>
+              <option value="Pending">Pending</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2 lg:col-span-5">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Notes (optional)</label>
+            <input type="text" id="sale-notes" placeholder="e.g. Grade A crates, transport details..." class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-citrus-600" />
+          </div>
+          <div class="flex items-end">
+            <button type="submit" class="w-full bg-citrus-600 hover:bg-citrus-700 text-white font-bold text-sm px-4 py-2.5 rounded-xl shadow-sm active:scale-95 transition">
+              Save Sale
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Sales Ledger Table -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <h2 class="text-base font-bold text-slate-800">Sales Ledger</h2>
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="text" id="sales-search" placeholder="Search buyer or notes..." class="border border-slate-300 rounded-xl px-3 py-1.5 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-citrus-600" />
+            <select id="sales-filter-buyer" class="border border-slate-300 rounded-xl px-3 py-1.5 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-citrus-600">
+              <option value="all">All Buyers</option>
+            </select>
+            <select id="sales-filter-status" class="border border-slate-300 rounded-xl px-3 py-1.5 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-citrus-600">
+              <option value="all">All Status</option>
+              <option value="Paid">Paid</option>
+              <option value="Pending">Pending</option>
+            </select>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+              <tr>
+                <th class="px-4 py-3 font-semibold">Date</th>
+                <th class="px-4 py-3 font-semibold">Buyer</th>
+                <th class="px-4 py-3 font-semibold text-right">Weight (kg)</th>
+                <th class="px-4 py-3 font-semibold text-right">Rate (₹)</th>
+                <th class="px-4 py-3 font-semibold text-right">Total (₹)</th>
+                <th class="px-4 py-3 font-semibold text-center">Status</th>
+                <th class="px-4 py-3 font-semibold">Notes</th>
+                <th class="px-4 py-3 font-semibold text-center">Action</th>
+              </tr>
+            </thead>
+            <tbody id="sales-tbody" class="divide-y divide-slate-100">
+              <!-- Rows rendered by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================== TAB 3: WATCHLIST ==================== -->
+    <section id="tab-watchlist" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
+            <span>⚠️</span> Needs Attention Watchlist
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">All trees marked <strong>Orange (Needs Care)</strong> or <strong>Red (Diseased / Dead)</strong> appear here automatically.</p>
+        </div>
+        <div class="text-sm font-bold text-mausami-600 bg-mausami-50 px-3.5 py-2 rounded-xl border border-orange-200 self-start sm:self-auto">
+          <span id="watchlist-total-count">0</span> Flagged Trees
+        </div>
+      </div>
+
+      <div id="watchlist-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: EXPORT & BACKUP ==================== -->
+    <section id="tab-export" class="tab-panel hidden space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+        <!-- CSV Exports -->
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
+              <span>📄</span> Export CSV for Google Sheets
+            </h2>
+            <p class="text-sm text-slate-500 mt-1">Download clean CSV spreadsheets you can open directly in Google Sheets or Excel.</p>
+          </div>
+          <div class="space-y-3">
+            <button id="btn-export-trees-csv" class="w-full flex items-center justify-between bg-citrus-600 hover:bg-citrus-700 text-white font-semibold px-4 py-3.5 rounded-xl shadow-sm active:scale-[0.99] transition">
+              <span class="flex items-center gap-2"><span>🌳</span> Download All 819 Trees CSV</span>
+              <span class="text-xs bg-white/20 px-2 py-0.5 rounded-md">.csv</span>
+            </button>
+            <button id="btn-export-sales-csv" class="w-full flex items-center justify-between bg-mausami-500 hover:bg-mausami-600 text-white font-semibold px-4 py-3.5 rounded-xl shadow-sm active:scale-[0.99] transition">
+              <span class="flex items-center gap-2"><span>⚖️</span> Download Daily Harvest &amp; Sales CSV</span>
+              <span class="text-xs bg-white/20 px-2 py-0.5 rounded-md">.csv</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- JSON Backup & Restore -->
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
+              <span>💾</span> Full JSON Backup &amp; Restore
+            </h2>
+            <p class="text-sm text-slate-500 mt-1">Save a complete backup file to transfer all data safely between your phone and laptop.</p>
+          </div>
+          <div class="space-y-3">
+            <button id="btn-backup-json" class="w-full flex items-center justify-between bg-slate-800 hover:bg-slate-900 text-white font-semibold px-4 py-3.5 rounded-xl shadow-sm active:scale-[0.99] transition">
+              <span class="flex items-center gap-2"><span>⬇️</span> Download Full Backup</span>
+              <span class="text-xs bg-white/20 px-2 py-0.5 rounded-md">.json</span>
+            </button>
+            <label class="w-full flex items-center justify-between bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-semibold px-4 py-3.5 rounded-xl cursor-pointer transition">
+              <span class="flex items-center gap-2"><span>⬆️</span> Restore from JSON Backup</span>
+              <span class="text-xs bg-white px-2 py-0.5 rounded-md border border-slate-300">Choose File</span>
+              <input type="file" id="input-restore-json" accept="application/json,.json" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Danger Zone: Reset Data -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-red-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h3 class="text-base font-bold text-red-700">Reset All Data</h3>
+          <p class="text-sm text-slate-500">Clears all saved orchard edits and sales records from this browser and restores default sample data.</p>
+        </div>
+        <button id="btn-reset-data" class="bg-red-600 hover:bg-red-700 text-white font-bold text-sm px-5 py-3 rounded-xl shadow-sm active:scale-95 transition shrink-0">
+          Clear / Reset All Data
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 shadow-lg z-30 flex justify-around py-1.5 px-1" aria-label="Mobile Navigation">
+    <button data-tab="grid" class="nav-btn-mobile flex-1 flex flex-col items-center py-1.5 rounded-xl text-citrus-700 font-bold text-[11px]">
+      <span class="text-lg leading-none mb-0.5">🌳</span>
+      Grid
+    </button>
+    <button data-tab="harvest" class="nav-btn-mobile flex-1 flex flex-col items-center py-1.5 rounded-xl text-slate-500 font-medium text-[11px]">
+      <span class="text-lg leading-none mb-0.5">⚖️</span>
+      Sales
+    </button>
+    <button data-tab="watchlist" class="nav-btn-mobile relative flex-1 flex flex-col items-center py-1.5 rounded-xl text-slate-500 font-medium text-[11px]">
+      <span class="text-lg leading-none mb-0.5">⚠️</span>
+      Watchlist
+      <span id="nav-watchlist-badge-mobile" class="absolute top-0.5 right-3 bg-mausami-500 text-white text-[10px] font-bold px-1.5 rounded-full">0</span>
+    </button>
+    <button data-tab="export" class="nav-btn-mobile flex-1 flex flex-col items-center py-1.5 rounded-xl text-slate-500 font-medium text-[11px]">
+      <span class="text-lg leading-none mb-0.5">💾</span>
+      Backup
+    </button>
+  </nav>
+
+  <!-- ==================== PER-TREE MODAL ==================== -->
+  <div id="tree-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-2xl max-h-[92vh] rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+      <!-- Modal Header -->
+      <div class="bg-citrus-700 text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <div class="flex items-center gap-2">
+            <h3 id="modal-tree-id" class="text-xl font-extrabold">R01-C01</h3>
+            <span id="modal-tree-status-pill" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-green-500 text-white">Healthy</span>
+          </div>
+          <p class="text-xs text-citrus-100 mt-0.5">Spacing: 15 ft × 15 ft • Sweet Lime (Mausami)</p>
+        </div>
+        <button id="modal-close" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-xl font-bold" aria-label="Close">×</button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4">
+
+        <!-- Status & Fruiting Stage -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wide text-slate-500 mb-1">Health Status</label>
+            <select id="m-status" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold bg-slate-50 focus:outline-none focus:ring-2 focus:ring-citrus-600">
+              <option value="green">🟢 Healthy &amp; Fruiting</option>
+              <option value="yellow">🟡 Flowering / Low Yield</option>
+              <option value="orange">🟠 Needs Care (Pest / Nutrient)</option>
+              <option value="red">🔴 Diseased / Dead</option>
+              <option value="grey">⚪ Empty / Replant</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wide text-slate-500 mb-1">Fruiting Stage</label>
+            <select id="m-fruiting" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold bg-slate-50 focus:outline-none focus:ring-2 focus:ring-citrus-600">
+              <option value="None">None</option>
+              <option value="Flowering">Flowering</option>
+              <option value="Small Fruit">Small Fruit</option>
+              <option value="Mature">Mature</option>
+              <option value="Harvested">Harvested</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Care Dates: Paani, Khaad, Dawai -->
+        <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 space-y-3">
+          <h4 class="text-xs font-bold uppercase tracking-wide text-slate-600">Care Schedule (Paani / Khaad / Dawai)</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">💧 Last Watered (Paani)</label>
+              <input type="date" id="m-watered" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-citrus-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">🌱 Last Khaad (Fertilizer)</label>
+              <input type="date" id="m-fert-date" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-citrus-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">🧴 Last Dawai (Spray)</label>
+              <input type="date" id="m-spray-date" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-citrus-600" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input type="text" id="m-fert-note" placeholder="Khaad note (e.g. DAP / Vermicompost)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-citrus-600" />
+            <input type="text" id="m-spray-note" placeholder="Dawai note (e.g. Neem oil / Fungicide)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-citrus-600" />
+          </div>
+        </div>
+
+        <!-- Issue Tags -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wide text-slate-500 mb-2">Issue Tags (tap to toggle)</label>
+          <div id="m-issue-chips" class="flex flex-wrap gap-2">
+            <!-- Chips generated by JS -->
+          </div>
+        </div>
+
+        <!-- Individual Production Log for THIS Tree -->
+        <div class="bg-mausami-50 rounded-2xl p-3.5 border border-orange-200 space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold uppercase tracking-wide text-mausami-600">🍊 Individual Tree Production Log</h4>
+            <span class="text-sm font-extrabold text-mausami-600">Cumulative: <span id="m-cum-yield">0</span> kg</span>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="date" id="m-prod-date" class="border border-orange-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-mausami-500" />
+            <input type="number" step="0.1" min="0.1" id="m-prod-kg" placeholder="Harvest kg (e.g. 18.5)" class="flex-1 border border-orange-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-mausami-500" />
+            <button type="button" id="btn-add-prod" class="bg-mausami-500 hover:bg-mausami-600 text-white font-bold text-sm px-4 py-2 rounded-xl shadow-sm active:scale-95 transition">
+              + Add kg
+            </button>
+          </div>
+          <ul id="m-prod-history" class="space-y-1.5 max-h-32 overflow-y-auto text-xs">
+            <!-- History items -->
+          </ul>
+        </div>
+
+        <!-- General Notes -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wide text-slate-500 mb-1">General Field Notes</label>
+          <textarea id="m-notes" rows="2" placeholder="Observations, pruning needed, canopy condition..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-citrus-600"></textarea>
+        </div>
+
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-4 sm:px-5 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <button type="button" id="btn-mark-healthy" class="px-4 py-2.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold text-sm active:scale-95 transition">
+          ✅ Mark Healthy Today
+        </button>
+        <div class="flex items-center gap-2 ml-auto">
+          <button type="button" id="btn-modal-cancel" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-700 font-semibold text-sm hover:bg-slate-100">Cancel</button>
+          <button type="button" id="btn-save-tree" class="px-5 py-2.5 rounded-xl bg-citrus-600 hover:bg-citrus-700 text-white font-bold text-sm shadow-sm active:scale-95 transition">
+            Save Tree Data
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Confirm Modal (No window.confirm) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-5 space-y-4">
+      <h3 id="confirm-title" class="text-lg font-extrabold text-slate-800">Confirm Action</h3>
+      <p id="confirm-message" class="text-sm text-slate-600">Are you sure?</p>
+      <div class="flex justify-end gap-2">
+        <button id="confirm-cancel" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-100">Cancel</button>
+        <button id="confirm-ok" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold">Yes, Proceed</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-lg">
+    Saved!
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      const ROWS = 39;
+      const COLS = 21;
+      const TOTAL_TREES = ROWS * COLS;
+      const STORAGE_KEY = 'mausami_tree_watch_v1';
+      const ISSUE_OPTIONS = ['Gummosis', 'Leaf Miner', 'Yellowing', 'Fruit Drop', 'Dry Branch'];
+      const PRESET_BUYERS = ['Bigbasket', 'Earthy Tales', 'Naresh Ji Sabji Mandi', 'Local Buyer'];
+
+      const STATUS_META = {
+        green:  { label: 'Healthy & Fruiting', short: 'Healthy', cell: 'bg-green-600 text-white border-green-700', pill: 'bg-green-600 text-white' },
+        yellow: { label: 'Flowering / Low Yield', short: 'Flowering', cell: 'bg-yellow-400 text-slate-900 border-yellow-500', pill: 'bg-yellow-400 text-slate-900' },
+        orange: { label: 'Needs Care (Pest / Nutrient)', short: 'Needs Care', cell: 'bg-orange-500 text-white border-orange-600', pill: 'bg-orange-500 text-white' },
+        red:    { label: 'Diseased / Dead', short: 'Diseased', cell: 'bg-red-600 text-white border-red-700', pill: 'bg-red-600 text-white' },
+        grey:   { label: 'Empty / Replant', short: 'Empty', cell: 'bg-slate-400 text-white border-slate-500', pill: 'bg-slate-500 text-white' }
+      };
+
+      let appState = { trees: {}, sales: [] };
+      let currentFilter = 'all';
+      let currentZoom = 1.0;
+      let activeTreeId = null;
+      let confirmCallback = null;
+
+      function todayStr() {
+        const d = new Date();
+        const off = d.getTimezoneOffset();
+        const local = new Date(d.getTime() - off * 60000);
+        return local.toISOString().split('T')[0];
+      }
+
+      function formatTreeId(r, c) {
+        return `R${String(r).padStart(2, '0')}-C${String(c).padStart(2, '0')}`;
+      }
+
+      function formatINR(num) {
+        return '₹' + Math.round(num || 0).toLocaleString('en-IN');
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => el.classList.add('hidden'), 2400);
+      }
+
+      function openConfirm(title, message, onOk) {
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        confirmCallback = onOk;
+        document.getElementById('confirm-modal').classList.remove('hidden');
+      }
+
+      function buildDefaultState() {
+        const trees = {};
+        for (let r = 1; r <= ROWS; r++) {
+          for (let c = 1; c <= COLS; c++) {
+            const id = formatTreeId(r, c);
+            trees[id] = {
+              id,
+              row: r,
+              col: c,
+              status: 'green',
+              fruiting: 'Mature',
+              lastWatered: '2026-12-22',
+              lastFertDate: '2026-12-05',
+              lastFertNote: 'Organic Vermicompost',
+              lastSprayDate: '2026-12-10',
+              lastSprayNote: '',
+              issues: [],
+              productionLog: [],
+              notes: ''
+            };
+          }
+        }
+
+        // Realistic sample data for immediate usefulness
+        trees['R03-C05'].status = 'green';
+        trees['R03-C05'].productionLog = [
+          { date: '2026-12-20', kg: 22.5 },
+          { date: '2026-12-27', kg: 14.0 }
+        ];
+        trees['R03-C05'].notes = 'Sample: High yield canopy';
+
+        trees['R07-C12'].status = 'yellow';
+        trees['R07-C12'].fruiting = 'Flowering';
+        trees['R07-C12'].notes = 'Sample: Late flowering, light fruit load';
+
+        trees['R12-C07'].status = 'orange';
+        trees['R12-C07'].fruiting = 'Small Fruit';
+        trees['R12-C07'].issues = ['Leaf Miner', 'Yellowing'];
+        trees['R12-C07'].lastSprayNote = 'Needs Neem oil spray';
+        trees['R12-C07'].notes = 'Sample: Monitor new flush leaves';
+
+        trees['R18-C14'].status = 'red';
+        trees['R18-C14'].fruiting = 'None';
+        trees['R18-C14'].issues = ['Gummosis', 'Dry Branch'];
+        trees['R18-C14'].lastSprayNote = 'Copper fungicide paste applied';
+        trees['R18-C14'].notes = 'Sample: Severe trunk gummosis — check weekly';
+
+        trees['R25-C09'].status = 'grey';
+        trees['R25-C09'].fruiting = 'None';
+        trees['R25-C09'].notes = 'Sample: Empty spot for new sapling';
+
+        const sales = [
+          { id: 's1', date: '2026-12-26', buyer: 'Bigbasket', weight: 320, rate: 45, total: 14400, status: 'Paid', notes: 'Sample: Grade A crates' },
+          { id: 's2', date: '2026-12-27', buyer: 'Earthy Tales', weight: 180, rate: 52, total: 9360, status: 'Pending', notes: 'Sample: Organic lot' },
+          { id: 's3', date: '2026-12-28', buyer: 'Naresh Ji Sabji Mandi', weight: 410, rate: 38, total: 15580, status: 'Paid', notes: 'Sample: Mandi morning auction' },
+          { id: 's4', date: '2026-12-29', buyer: 'Local Buyer', weight: 95, rate: 40, total: 3800, status: 'Pending', notes: 'Sample: Farm-gate pickup' }
+        ];
+
+        return { trees, sales };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.trees && Array.isArray(parsed.sales)) {
+              appState = parsed;
+              return;
+            }
+          }
+        } catch (err) {
+          console.error('Failed to load localStorage:', err);
+        }
+        appState = buildDefaultState();
+        saveState();
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        } catch (err) {
+          console.error('Failed to save localStorage:', err);
+          showToast('Storage full! Export JSON backup.');
+        }
+      }
+
+      function getTreeTotalKg(tree) {
+        if (!tree.productionLog || !tree.productionLog.length) return 0;
+        return tree.productionLog.reduce((sum, entry) => sum + (parseFloat(entry.kg) || 0), 0);
+      }
+
+      /* ---------- NAVIGATION ---------- */
+      function switchTab(tabName) {
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+        // Desktop buttons
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          const active = btn.dataset.tab === tabName;
+          btn.className = active
+            ? 'nav-btn px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-1.5 bg-white text-citrus-700 shadow-sm'
+            : 'nav-btn px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-1.5 text-citrus-50 hover:bg-white/10';
+        });
+
+        // Mobile buttons
+        document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
+          const active = btn.dataset.tab === tabName;
+          btn.className = active
+            ? 'nav-btn-mobile relative flex-1 flex flex-col items-center py-1.5 rounded-xl text-citrus-700 font-bold text-[11px] bg-citrus-50'
+            : 'nav-btn-mobile relative flex-1 flex flex-col items-center py-1.5 rounded-xl text-slate-500 font-medium text-[11px]';
+        });
+
+        if (tabName === 'watchlist') renderWatchlist();
+        if (tabName === 'harvest') renderSales();
+      }
+
+      /* ---------- ORCHARD GRID ---------- */
+      function populateJumpSelects() {
+        const rowSel = document.getElementById('jump-row');
+        const colSel = document.getElementById('jump-col');
+        rowSel.innerHTML = '';
+        colSel.innerHTML = '';
+        for (let r = 1; r <= ROWS; r++) {
+          const opt = document.createElement('option');
+          opt.value = r;
+          opt.textContent = `Row ${r}`;
+          rowSel.appendChild(opt);
+        }
+        for (let c = 1; c <= COLS; c++) {
+          const opt = document.createElement('option');
+          opt.value = c;
+          opt.textContent = `Col ${c}`;
+          colSel.appendChild(opt);
+        }
+      }
+
+      function renderStats() {
+        const counts = { green: 0, yellow: 0, orange: 0, red: 0, grey: 0 };
+        let totalYield = 0;
+        Object.values(appState.trees).forEach(t => {
+          if (counts[t.status] !== undefined) counts[t.status]++;
+          totalYield += getTreeTotalKg(t);
+        });
+        document.getElementById('stat-total').textContent = TOTAL_TREES;
+        document.getElementById('stat-green').textContent = counts.green;
+        document.getElementById('stat-yellow').textContent = counts.yellow;
+        document.getElementById('stat-orange').textContent = counts.orange;
+        document.getElementById('stat-red').textContent = counts.red;
+        document.getElementById('stat-grey').textContent = counts.grey;
+        document.getElementById('stat-total-yield').textContent = `${Math.round(totalYield * 10) / 10} kg`;
+
+        const flagged = counts.orange + counts.red;
+        document.getElementById('nav-watchlist-badge-desktop').textContent = flagged;
+        document.getElementById('nav-watchlist-badge-mobile').textContent = flagged;
+        document.getElementById('watchlist-total-count').textContent = flagged;
+      }
+
+      function renderGrid() {
+        const container = document.getElementById('orchard-grid');
+        container.innerHTML = '';
+
+        // Top-left corner
+        const corner = document.createElement('div');
+        corner.className = 'sticky-corner bg-slate-200 text-slate-600 text-[10px] font-bold rounded-md flex items-center justify-center h-8 border border-slate-300';
+        corner.textContent = 'R\\C';
+        container.appendChild(corner);
+
+        // Column headers
+        for (let c = 1; c <= COLS; c++) {
+          const ch = document.createElement('div');
+          ch.className = 'sticky-col-header bg-slate-200 text-slate-700 text-[11px] font-bold rounded-md flex items-center justify-center h-8 border border-slate-300';
+          ch.textContent = `C${c}`;
+          container.appendChild(ch);
+        }
+
+        // Rows + Cells
+        for (let r = 1; r <= ROWS; r++) {
+          const rh = document.createElement('div');
+          rh.className = 'sticky-row-header bg-slate-200 text-slate-700 text-[11px] font-bold rounded-md flex items-center justify-center h-12 border border-slate-300';
+          rh.textContent = `R${r}`;
+          container.appendChild(rh);
+
+          for (let c = 1; c <= COLS; c++) {
+            const id = formatTreeId(r, c);
+            const tree = appState.trees[id];
+            const meta = STATUS_META[tree.status] || STATUS_META.green;
+            const kg = getTreeTotalKg(tree);
+            const dimmed = currentFilter !== 'all' && tree.status !== currentFilter;
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.id = `cell-${id}`;
+            btn.dataset.treeId = id;
+            btn.className = `h-12 rounded-lg border text-[10px] font-bold leading-tight flex flex-col items-center justify-center transition active:scale-95 ${meta.cell} ${dimmed ? 'opacity-20' : 'opacity-100 hover:brightness-105'}`;
+            btn.innerHTML = `<span>${id.replace('-', ' ')}</span>${kg > 0 ? `<span class="text-[9px] font-extrabold bg-black/20 px-1 rounded mt-0.5">${kg}kg</span>` : (tree.issues.length > 0 ? `<span class="text-[9px] mt-0.5">⚠️${tree.issues.length}</span>` : '')}`;
+            btn.addEventListener('click', () => openTreeModal(id));
+            container.appendChild(btn);
+          }
+        }
+        renderStats();
+      }
+
+      function applyZoom() {
+        const grid = document.getElementById('orchard-grid');
+        grid.style.transform = `scale(${currentZoom})`;
+        document.getElementById('zoom-label').textContent = `${Math.round(currentZoom * 100)}%`;
+      }
+
+      function jumpToTree() {
+        const r = parseInt(document.getElementById('jump-row').value, 10);
+        const c = parseInt(document.getElementById('jump-col').value, 10);
+        const id = formatTreeId(r, c);
+        const el = document.getElementById(`cell-${id}`);
+        if (el) {
+          document.querySelectorAll('.tree-highlight').forEach(x => x.classList.remove('tree-highlight'));
+          el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+          el.classList.add('tree-highlight');
+          setTimeout(() => el.classList.remove('tree-highlight'), 4000);
+        }
+      }
+
+      /* ---------- PER-TREE MODAL ---------- */
+      let modalTempProd = [];
+      let modalTempIssues = [];
+
+      function renderModalIssues() {
+        const wrap = document.getElementById('m-issue-chips');
+        wrap.innerHTML = '';
+        ISSUE_OPTIONS.forEach(issue => {
+          const active = modalTempIssues.includes(issue);
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = active
+            ? 'px-3 py-1.5 rounded-full text-xs font-bold bg-orange-500 text-white border border-orange-600 shadow-sm transition'
+            : 'px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 transition';
+          chip.textContent = active ? `✓ ${issue}` : issue;
+          chip.addEventListener('click', () => {
+            if (modalTempIssues.includes(issue)) {
+              modalTempIssues = modalTempIssues.filter(x => x !== issue);
+            } else {
+              modalTempIssues.push(issue);
+            }
+            renderModalIssues();
+          });
+          wrap.appendChild(chip);
+        });
+      }
+
+      function renderModalProdHistory() {
+        const ul = document.getElementById('m-prod-history');
+        const total = modalTempProd.reduce((s, x) => s + (parseFloat(x.kg) || 0), 0);
+        document.getElementById('m-cum-yield').textContent = Math.round(total * 10) / 10;
+
+        if (!modalTempProd.length) {
+          ul.innerHTML = '<li class="text-slate-500 italic">No individual harvest recorded for this tree yet.</li>';
+          return;
+        }
+        ul.innerHTML = '';
+        modalTempProd.forEach((entry, idx) => {
+          const li = document.createElement('li');
+          li.className = 'flex items-center justify-between bg-white px-3 py-1.5 rounded-lg border border-orange-200';
+          li.innerHTML = `<span><strong>${entry.date}</strong> — ${entry.kg} kg</span>`;
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'text-red-500 hover:text-red-700 font-bold text-xs px-1.5';
+          del.textContent = 'Delete';
+          del.addEventListener('click', () => {
+            modalTempProd.splice(idx, 1);
+            renderModalProdHistory();
+          });
+          li.appendChild(del);
+          ul.appendChild(li);
+        });
+      }
+
+      function openTreeModal(id) {
+        const tree = appState.trees[id];
+        if (!tree) return;
+        activeTreeId = id;
+        const meta = STATUS_META[tree.status] || STATUS_META.green;
+
+        document.getElementById('modal-tree-id').textContent = id;
+        const pill = document.getElementById('modal-tree-status-pill');
+        pill.textContent = meta.short;
+        pill.className = `text-xs font-bold px-2.5 py-0.5 rounded-full ${meta.pill}`;
+
+        document.getElementById('m-status').value = tree.status;
+        document.getElementById('m-fruiting').value = tree.fruiting || 'None';
+        document.getElementById('m-watered').value = tree.lastWatered || '';
+        document.getElementById('m-fert-date').value = tree.lastFertDate || '';
+        document.getElementById('m-fert-note').value = tree.lastFertNote || '';
+        document.getElementById('m-spray-date').value = tree.lastSprayDate || '';
+        document.getElementById('m-spray-note').value = tree.lastSprayNote || '';
+        document.getElementById('m-notes').value = tree.notes || '';
+        document.getElementById('m-prod-date').value = todayStr();
+        document.getElementById('m-prod-kg').value = '';
+
+        modalTempIssues = [...(tree.issues || [])];
+        modalTempProd = JSON.parse(JSON.stringify(tree.productionLog || []));
+        renderModalIssues();
+        renderModalProdHistory();
+
+        document.getElementById('tree-modal').classList.remove('hidden');
+      }
+
+      function closeTreeModal() {
+        document.getElementById('tree-modal').classList.add('hidden');
+        activeTreeId = null;
+      }
+
+      function saveActiveTree() {
+        if (!activeTreeId) return;
+        const tree = appState.trees[activeTreeId];
+        tree.status = document.getElementById('m-status').value;
+        tree.fruiting = document.getElementById('m-fruiting').value;
+        tree.lastWatered = document.getElementById('m-watered').value;
+        tree.lastFertDate = document.getElementById('m-fert-date').value;
+        tree.lastFertNote = document.getElementById('m-fert-note').value.trim();
+        tree.lastSprayDate = document.getElementById('m-spray-date').value;
+        tree.lastSprayNote = document.getElementById('m-spray-note').value.trim();
+        tree.notes = document.getElementById('m-notes').value.trim();
+        tree.issues = [...modalTempIssues];
+        tree.productionLog = [...modalTempProd];
+
+        saveState();
+        renderGrid();
+        renderWatchlist();
+        closeTreeModal();
+        showToast(`Saved ${tree.id} successfully`);
+      }
+
+      /* ---------- HARVEST & SALES ---------- */
+      function getAllBuyers() {
+        const set = new Set(PRESET_BUYERS);
+        appState.sales.forEach(s => set.add(s.buyer));
+        return Array.from(set);
+      }
+
+      function renderSales() {
+        let totalKg = 0, totalRev = 0, totalPaid = 0, totalPending = 0;
+        const buyerMap = {};
+        PRESET_BUYERS.forEach(b => {
+          buyerMap[b] = { buyer: b, kg: 0, revenue: 0, pending: 0 };
+        });
+
+        appState.sales.forEach(s => {
+          const kg = parseFloat(s.weight) || 0;
+          const tot = parseFloat(s.total) || 0;
+          totalKg += kg;
+          totalRev += tot;
+          if (s.status === 'Paid') totalPaid += tot;
+          else totalPending += tot;
+
+          if (!buyerMap[s.buyer]) {
+            buyerMap[s.buyer] = { buyer: s.buyer, kg: 0, revenue: 0, pending: 0 };
+          }
+          buyerMap[s.buyer].kg += kg;
+          buyerMap[s.buyer].revenue += tot;
+          if (s.status !== 'Paid') buyerMap[s.buyer].pending += tot;
+        });
+
+        document.getElementById('sales-kpi-kg').textContent = `${Math.round(totalKg * 10) / 10} kg`;
+        document.getElementById('sales-kpi-rev').textContent = formatINR(totalRev);
+        document.getElementById('sales-kpi-paid').textContent = formatINR(totalPaid);
+        document.getElementById('sales-kpi-pending').textContent = formatINR(totalPending);
+
+        // Buyer summary cards
+        const bGrid = document.getElementById('buyer-summary-grid');
+        bGrid.innerHTML = '';
+        Object.values(buyerMap).forEach(b => {
+          const pct = totalRev > 0 ? Math.round((b.revenue / totalRev) * 100) : 0;
+          const card = document.createElement('div');
+          card.className = 'rounded-2xl border border-slate-200 bg-slate-50 p-3.5 space-y-2';
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+              <h3 class="font-bold text-sm text-slate-800 leading-tight">${b.buyer}</h3>
+              <span class="text-[11px] font-bold bg-citrus-100 text-citrus-800 px-2 py-0.5 rounded-full">${pct}%</span>
+            </div>
+            <div class="text-lg font-extrabold text-citrus-700">${formatINR(b.revenue)}</div>
+            <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+              <div class="h-full bg-citrus-600 rounded-full" style="width:${pct}%"></div>
+            </div>
+            <div class="flex items-center justify-between text-xs text-slate-600">
+              <span>${Math.round(b.kg * 10) / 10} kg</span>
+              <span class="${b.pending > 0 ? 'text-mausami-600 font-bold' : 'text-emerald-600 font-semibold'}">
+                ${b.pending > 0 ? `Pending: ${formatINR(b.pending)}` : 'All Paid'}
+              </span>
+            </div>
+          `;
+          bGrid.appendChild(card);
+        });
+
+        // Update buyer filter dropdown
+        const buyerFilter = document.getElementById('sales-filter-buyer');
+        const prevVal = buyerFilter.value;
+        buyerFilter.innerHTML = '<option value="all">All Buyers</option>';
+        getAllBuyers().forEach(b => {
+          const opt = document.createElement('option');
+          opt.value = b;
+          opt.textContent = b;
+          buyerFilter.appendChild(opt);
+        });
+        if (Array.from(buyerFilter.options).some(o => o.value === prevVal)) {
+          buyerFilter.value = prevVal;
+        }
+
+        // Filtered ledger rows
+        const search = document.getElementById('sales-search').value.toLowerCase().trim();
+        const fBuyer = buyerFilter.value;
+        const fStatus = document.getElementById('sales-filter-status').value;
+
+        const filtered = appState.sales
+          .filter(s => {
+            if (fBuyer !== 'all' && s.buyer !== fBuyer) return false;
+            if (fStatus !== 'all' && s.status !== fStatus) return false;
+            if (search && !`${s.buyer} ${s.notes || ''} ${s.date}`.toLowerCase().includes(search)) return false;
+            return true;
+          })
+          .sort((a, b) => b.date.localeCompare(a.date));
+
+        const tbody = document.getElementById('sales-tbody');
+        tbody.innerHTML = '';
+        if (!filtered.length) {
+          tbody.innerHTML = '<tr><td colspan="8" class="text-center py-6 text-slate-500">No sales records match your filter.</td></tr>';
+          return;
+        }
+
+        filtered.forEach(s => {
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-50 transition';
+          tr.innerHTML = `
+            <td class="px-4 py-3 whitespace-nowrap font-medium text-slate-700">${s.date}</td>
+            <td class="px-4 py-3 whitespace-nowrap font-semibold text-slate-800">${s.buyer}</td>
+            <td class="px-4 py-3 text-right">${s.weight}</td>
+            <td class="px-4 py-3 text-right">₹${s.rate}</td>
+            <td class="px-4 py-3 text-right font-bold text-citrus-700">${formatINR(s.total)}</td>
+            <td class="px-4 py-3 text-center">
+              <button data-toggle-id="${s.id}" class="px-2.5 py-1 rounded-full text-xs font-bold transition ${s.status === 'Paid' ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200' : 'bg-orange-100 text-orange-800 hover:bg-orange-200'}">
+                ${s.status}
+              </button>
+            </td>
+            <td class="px-4 py-3 text-xs text-slate-500 max-w-[180px] truncate">${s.notes || '—'}</td>
+            <td class="px-4 py-3 text-center">
+              <button data-del-id="${s.id}" class="text-red-500 hover:text-red-700 text-xs font-bold px-2 py-1 rounded-lg hover:bg-red-50">Delete</button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        tbody.querySelectorAll('[data-toggle-id]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const sale = appState.sales.find(x => x.id === btn.dataset.toggleId);
+            if (sale) {
+              sale.status = sale.status === 'Paid' ? 'Pending' : 'Paid';
+              saveState();
+              renderSales();
+              showToast(`Marked as ${sale.status}`);
+            }
+          });
+        });
+
+        tbody.querySelectorAll('[data-del-id]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            openConfirm('Delete Sale Entry', 'Remove this harvest sale record permanently?', () => {
+              appState.sales = appState.sales.filter(x => x.id !== btn.dataset.delId);
+              saveState();
+              renderSales();
+              showToast('Sale entry deleted');
+            });
+          });
+        });
+      }
+
+      /* ---------- WATCHLIST ---------- */
+      function renderWatchlist() {
+        const container = document.getElementById('watchlist-container');
+        const flagged = Object.values(appState.trees).filter(t => t.status === 'orange' || t.status === 'red');
+        flagged.sort((a, b) => (a.status === 'red' ? -1 : 1) - (b.status === 'red' ? -1 : 1));
+
+        container.innerHTML = '';
+        if (!flagged.length) {
+          container.innerHTML = `
+            <div class="col-span-full bg-white rounded-2xl p-8 text-center border border-slate-200">
+              <p class="text-3xl mb-2">🎉</p>
+              <p class="font-bold text-slate-800">All trees look healthy!</p>
+              <p class="text-sm text-slate-500 mt-1">No trees are currently marked Orange (Needs Care) or Red (Diseased / Dead).</p>
+            </div>`;
+          return;
+        }
+
+        flagged.forEach(t => {
+          const isRed = t.status === 'red';
+          const card = document.createElement('div');
+          card.className = `bg-white rounded-2xl p-4 shadow-sm border-2 ${isRed ? 'border-red-300' : 'border-orange-300'} flex flex-col justify-between gap-3`;
+          card.innerHTML = `
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-lg font-extrabold text-slate-800">${t.id}</span>
+                <span class="text-xs font-bold px-2.5 py-1 rounded-full ${isRed ? 'bg-red-600 text-white' : 'bg-orange-500 text-white'}">
+                  ${isRed ? '🔴 Diseased / Dead' : '🟠 Needs Care'}
+                </span>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${(t.issues && t.issues.length)
+                  ? t.issues.map(i => `<span class="text-[11px] font-semibold bg-orange-50 text-orange-800 border border-orange-200 px-2 py-0.5 rounded-full">${i}</span>`).join('')
+                  : '<span class="text-xs text-slate-400 italic">No issue tags added</span>'}
+              </div>
+              <div class="text-xs text-slate-600 space-y-1 pt-1">
+                <div><strong>Last Spray:</strong> ${t.lastSprayDate || '—'} ${t.lastSprayNote ? `(${t.lastSprayNote})` : ''}</div>
+                <div><strong>Last Khaad:</strong> ${t.lastFertDate || '—'}</div>
+                ${t.notes ? `<div class="text-slate-500 italic">"${t.notes}"</div>` : ''}
+              </div>
+            </div>
+            <button type="button" class="w-full bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold py-2.5 rounded-xl active:scale-95 transition">
+              Update Tree
+            </button>
+          `;
+          card.querySelector('button').addEventListener('click', () => openTreeModal(t.id));
+          container.appendChild(card);
+        });
+      }
+
+      /* ---------- EXPORT & BACKUP ---------- */
+      function downloadFile(filename, content, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      function csvEscape(val) {
+        const s = String(val ?? '');
+        if (s.includes(',') || s.includes('"') || s.includes('\n')) {
+          return '"' + s.replace(/"/g, '""') + '"';
+        }
+        return s;
+      }
+
+      function exportTreesCSV() {
+        const headers = ['Tree ID', 'Row', 'Col', 'Status', 'Fruiting Stage', 'Last Watered', 'Last Khaad Date', 'Khaad Note', 'Last Spray Date', 'Spray Note', 'Issues', 'Cumulative Yield (kg)', 'Notes'];
+        const lines = [headers.join(',')];
+        for (let r = 1; r <= ROWS; r++) {
+          for (let c = 1; c <= COLS; c++) {
+            const t = appState.trees[formatTreeId(r, c)];
+            lines.push([
+              t.id, t.row, t.col, STATUS_META[t.status]?.label || t.status, t.fruiting,
+              t.lastWatered, t.lastFertDate, t.lastFertNote, t.lastSprayDate, t.lastSprayNote,
+              (t.issues || []).join(' | '), getTreeTotalKg(t), t.notes
+            ].map(csvEscape).join(','));
+          }
+        }
+        downloadFile(`mausami_819_trees_${todayStr()}.csv`, lines.join('\n'), 'text/csv;charset=utf-8;');
+        showToast('819 Trees CSV downloaded');
+      }
+
+      function exportSalesCSV() {
+        const headers = ['Date', 'Buyer', 'Weight (kg)', 'Rate per kg (INR)', 'Total (INR)', 'Status', 'Notes'];
+        const lines = [headers.join(',')];
+        appState.sales.forEach(s => {
+          lines.push([s.date, s.buyer, s.weight, s.rate, s.total, s.status, s.notes].map(csvEscape).join(','));
+        });
+        downloadFile(`mausami_sales_log_${todayStr()}.csv`, lines.join('\n'), 'text/csv;charset=utf-8;');
+        showToast('Daily Sales CSV downloaded');
+      }
+
+      /* ---------- INITIALIZE EVENT LISTENERS ---------- */
+      function bindEvents() {
+        // Tabs
+        document.querySelectorAll('.nav-btn, .nav-btn-mobile').forEach(btn => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        // Jump & Zoom
+        document.getElementById('btn-jump').addEventListener('click', jumpToTree);
+        document.getElementById('zoom-in').addEventListener('click', () => {
+          currentZoom = Math.min(1.6, +(currentZoom + 0.15).toFixed(2));
+          applyZoom();
+        });
+        document.getElementById('zoom-out').addEventListener('click', () => {
+          currentZoom = Math.max(0.55, +(currentZoom - 0.15).toFixed(2));
+          applyZoom();
+        });
+        document.getElementById('zoom-reset').addEventListener('click', () => {
+          currentZoom = 1.0;
+          applyZoom();
+        });
+
+        // Status Filter Chips
+        document.querySelectorAll('.filter-chip').forEach(chip => {
+          chip.addEventListener('click', () => {
+            currentFilter = chip.dataset.filter;
+            document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('ring-2', 'ring-offset-1', 'ring-slate-700'));
+            chip.classList.add('ring-2', 'ring-offset-1', 'ring-slate-700');
+            renderGrid();
+          });
+        });
+
+        // Tree Modal
+        document.getElementById('modal-close').addEventListener('click', closeTreeModal);
+        document.getElementById('btn-modal-cancel').addEventListener('click', closeTreeModal);
+        document.getElementById('btn-save-tree').addEventListener('click', saveActiveTree);
+        document.getElementById('btn-mark-healthy').addEventListener('click', () => {
+          document.getElementById('m-status').value = 'green';
+          document.getElementById('m-watered').value = todayStr();
+          modalTempIssues = [];
+          renderModalIssues();
+          saveActiveTree();
+        });
+        document.getElementById('btn-add-prod').addEventListener('click', () => {
+          const d = document.getElementById('m-prod-date').value || todayStr();
+          const kg = parseFloat(document.getElementById('m-prod-kg').value);
+          if (!kg || kg <= 0) {
+            showToast('Enter valid harvest kg');
+            return;
+          }
+          modalTempProd.unshift({ date: d, kg });
+          document.getElementById('m-prod-kg').value = '';
+          renderModalProdHistory();
+        });
+
+        // Sale Form
+        document.getElementById('sale-date').value = todayStr();
+        const buyerSel = document.getElementById('sale-buyer');
+        const customInput = document.getElementById('sale-buyer-custom');
+        buyerSel.addEventListener('change', () => {
+          if (buyerSel.value === '__custom__') {
+            customInput.classList.remove('hidden');
+            customInput.required = true;
+            customInput.focus();
+          } else {
+            customInput.classList.add('hidden');
+            customInput.required = false;
+          }
+        });
+
+        function updateSalePreview() {
+          const w = parseFloat(document.getElementById('sale-weight').value) || 0;
+          const r = parseFloat(document.getElementById('sale-rate').value) || 0;
+          document.getElementById('sale-total-preview').value = formatINR(w * r);
+        }
+        document.getElementById('sale-weight').addEventListener('input', updateSalePreview);
+        document.getElementById('sale-rate').addEventListener('input', updateSalePreview);
+
+        document.getElementById('sale-form').addEventListener('submit', e => {
+          e.preventDefault();
+          const buyer = buyerSel.value === '__custom__' ? customInput.value.trim() : buyerSel.value;
+          const weight = parseFloat(document.getElementById('sale-weight').value);
+          const rate = parseFloat(document.getElementById('sale-rate').value);
+          if (!buyer || !weight || !rate) return;
+
+          appState.sales.unshift({
+            id: 's_' + Date.now(),
+            date: document.getElementById('sale-date').value || todayStr(),
+            buyer,
+            weight,
+            rate,
+            total: Math.round(weight * rate),
+            status: document.getElementById('sale-status').value,
+            notes: document.getElementById('sale-notes').value.trim()
+          });
+          saveState();
+          renderSales();
+          e.target.reset();
+          document.getElementById('sale-date').value = todayStr();
+          customInput.classList.add('hidden');
+          document.getElementById('sale-total-preview').value = '₹0';
+          showToast('Sale entry saved!');
+        });
+
+        document.getElementById('sales-search').addEventListener('input', renderSales);
+        document.getElementById('sales-filter-buyer').addEventListener('change', renderSales);
+        document.getElementById('sales-filter-status').addEventListener('change', renderSales);
+
+        // Exports & Backup
+        document.getElementById('btn-export-trees-csv').addEventListener('click', exportTreesCSV);
+        document.getElementById('btn-export-sales-csv').addEventListener('click', exportSalesCSV);
+        document.getElementById('btn-backup-json').addEventListener('click', () => {
+          downloadFile(`mausami_tree_watch_backup_${todayStr()}.json`, JSON.stringify(appState, null, 2), 'application/json');
+          showToast('Full JSON backup downloaded');
+        });
+        document.getElementById('input-restore-json').addEventListener('change', e => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = ev => {
+            try {
+              const parsed = JSON.parse(ev.target.result);
+              if (parsed && parsed.trees && Array.isArray(parsed.sales)) {
+                appState = parsed;
+                saveState();
+                renderGrid();
+                renderSales();
+                renderWatchlist();
+                showToast('Backup restored successfully!');
+              } else {
+                showToast('Invalid backup file format');
+              }
+            } catch (err) {
+              showToast('Could not read JSON file');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        document.getElementById('btn-reset-data').addEventListener('click', () => {
+          openConfirm('Reset All Data?', 'This will clear all your saved tree updates and sales logs from this browser and restore default sample data.', () => {
+            localStorage.removeItem(STORAGE_KEY);
+            appState = buildDefaultState();
+            saveState();
+            renderGrid();
+            renderSales();
+            renderWatchlist();
+            showToast('All data reset to defaults');
+          });
+        });
+
+        // Confirm modal buttons
+        document.getElementById('confirm-cancel').addEventListener('click', () => {
+          document.getElementById('confirm-modal').classList.add('hidden');
+          confirmCallback = null;
+        });
+        document.getElementById('confirm-ok').addEventListener('click', () => {
+          document.getElementById('confirm-modal').classList.add('hidden');
+          if (typeof confirmCallback === 'function') confirmCallback();
+          confirmCallback = null;
+        });
+      }
+
+      // Boot app
+      loadState();
+      populateJumpSelects();
+      bindEvents();
+      renderGrid();
+      renderSales();
+      renderWatchlist();
+    })();
+  </script>
+</body>
+</html>
